@@ -145,30 +145,6 @@ resize_pane_right = "prefix+shift+l"
 # type = "popup" opens a session-modal terminal without changing the tab layout.
 # Popup width and height accept terminal cells or percentages such as "80%".
 # On Windows, command strings run through cmd.exe /d /c.
-[[keys.command]]
-key = "prefix+alt+w"
-type = "plugin_action"
-command = "msaad.dev-tools.watch"
-description = "notify when this pane's command finishes"
-
-[[keys.command]]
-key = "prefix+alt+r"
-type = "plugin_action"
-command = "msaad.dev-tools.review"
-description = "review diff in a new Claude pane"
-
-[[keys.command]]
-key = "prefix+alt+p"
-type = "plugin_action"
-command = "msaad.dev-tools.pr-refresh"
-description = "refresh sidebar PR status"
-
-[[keys.command]]
-key = "prefix+alt+f"
-type = "plugin_action"
-command = "msaad.dev-tools.wfe-open"
-description = "check WFE run for selected text"
-
 # [[keys.command]]
 # key = "prefix+alt+g"
 # type = "popup"
@@ -284,10 +260,14 @@ tab_bar_position = "bottom"
 # Hostname, datetime, and command entries resolve on the Herdr server.
 # tab_bar_right = []
 # tab_bar_right_separator = " "
+tab_bar_right_separator = " │ "
 tab_bar_right = [
-  { type = "command", command = "/home/msaad/.config/herdr/sysstat.sh", interval_seconds = 5 },
-  { type = "command", command = "/home/msaad/.config/herdr/bazelstat.sh", interval_seconds = 30 },
-  { type = "command", command = "/home/msaad/.config/herdr/awsstat.sh", interval_seconds = 60 },
+  { type = "command", command = "/home/saad/.config/herdr/sysstat.sh", interval_seconds = 5 },
+  { type = "command", command = "/home/saad/.config/herdr/diskstat.sh", interval_seconds = 60 },
+  { type = "command", command = "/home/saad/.config/herdr/gpustat.sh", interval_seconds = 5 },
+  { type = "command", command = "/home/saad/.config/herdr/claudeusage.py", interval_seconds = 60 },
+  { type = "command", command = "/home/saad/.config/herdr/codexusage.py", interval_seconds = 60 },
+  { type = "command", command = "/home/saad/.config/herdr/agyusage.py", interval_seconds = 60 },
   { type = "datetime" },
 ]
 
