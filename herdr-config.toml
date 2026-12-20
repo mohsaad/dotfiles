@@ -262,12 +262,12 @@ tab_bar_position = "bottom"
 # tab_bar_right_separator = " "
 tab_bar_right_separator = " │ "
 tab_bar_right = [
-  { type = "command", command = "/home/saad/.config/herdr/sysstat.sh", interval_seconds = 5 },
-  { type = "command", command = "/home/saad/.config/herdr/diskstat.sh", interval_seconds = 60 },
-  { type = "command", command = "/home/saad/.config/herdr/gpustat.sh", interval_seconds = 5 },
-  { type = "command", command = "/home/saad/.config/herdr/claudeusage.py", interval_seconds = 60 },
-  { type = "command", command = "/home/saad/.config/herdr/codexusage.py", interval_seconds = 60 },
-  { type = "command", command = "/home/saad/.config/herdr/agyusage.py", interval_seconds = 60 },
+  { type = "command", command = "$HOME/.config/herdr/sysstat.sh", interval_seconds = 5 },
+  { type = "command", command = "$HOME/.config/herdr/diskstat.sh", interval_seconds = 60 },
+  { type = "command", command = "$HOME/.config/herdr/gpustat.sh", interval_seconds = 5 },
+  { type = "command", command = "$HOME/.config/herdr/claudeusage.py", interval_seconds = 60 },
+  { type = "command", command = "$HOME/.config/herdr/codexusage.py", interval_seconds = 60 },
+  { type = "command", command = "$HOME/.config/herdr/agyusage.py", interval_seconds = 60 },
   { type = "datetime" },
 ]
 
