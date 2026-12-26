@@ -296,6 +296,7 @@ accent = "#ff8700"
 [ui.sidebar.agents]
 rows = [
   ["state_icon", "machine", "workspace", "tab"],
+  [{ token = "terminal_title_stripped", fg = "#cdd6f4" }],
   ["agent"],
   [{ token = "$sys_sep", fg = "#45475a" }],
   [{ token = "$cpu", fg = "#a6e3a1", rules = [{ contains = "████████", fg = "#f38ba8" }, { contains = "█████", fg = "#f9e2af" }] }],
@@ -306,8 +307,17 @@ rows = [
 # Blank rows between agent entries. Set to 1 to restore the previous spacing.
 # row_gap = 0
 # Optional canonical agent IDs replace the default rows for matching agents.
-# [ui.sidebar.agents.rows_by_agent]
-# claude = [["state_icon", "machine", "workspace", "tab"], ["terminal_title_stripped"], ["agent"]]
+[ui.sidebar.agents.rows_by_agent]
+agy = [
+  ["state_icon", "machine", "workspace", "tab"],
+  [{ token = "$task", fg = "#cdd6f4" }],
+  ["agent"],
+  [{ token = "$sys_sep", fg = "#45475a" }],
+  [{ token = "$cpu", fg = "#a6e3a1", rules = [{ contains = "████████", fg = "#f38ba8" }, { contains = "█████", fg = "#f9e2af" }] }],
+  [{ token = "$ram", fg = "#a6e3a1", rules = [{ contains = "█████████", fg = "#f38ba8" }, { contains = "███████", fg = "#f9e2af" }] }],
+  [{ token = "$gpu", fg = "#a6e3a1", rules = [{ contains = "████████", fg = "#f38ba8" }, { contains = "█████", fg = "#f9e2af" }] }],
+  [{ token = "$dsk", fg = "#a6e3a1", rules = [{ contains = "█████████", fg = "#f38ba8" }, { contains = "███████", fg = "#f9e2af" }] }],
+]
 
 # Expanded space rows. Built-ins are state_icon, state_text, workspace, branch, and git_status.
 # Custom values reported through workspace metadata use a $name token, for example $jj_status.

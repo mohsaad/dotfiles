@@ -192,6 +192,15 @@ def run_herdr(herdr, args):
     )
 
 
+def clean_agy_title(title):
+    if not title:
+        return None
+    cleaned = re.sub(r"^Antigravity(?:\s+CLI)?\s*[·•:\-–—|]\s*", "", title).strip()
+    if not cleaned or cleaned.lower() in ("antigravity", "antigravity cli"):
+        return None
+    return cleaned
+
+
 def pick_bottom_agent(agents):
     def sort_key(a):
         status = a.get("agent_status") or "unknown"
@@ -215,6 +224,46 @@ def update_once(herdr):
     target_id = target.get("pane_id")
     if not target_id:
         return True
+
+    # Publish clean task titles for agy panes (stripping the "Antigravity CLI · " prefix)
+    for agent in agents:
+        if agent.get("agent") != "agy":
+            continue
+        pid = agent.get("pane_id")
+        if not pid:
+            continue
+        raw_title = agent.get("terminal_title_stripped") or agent.get("terminal_title") or ""
+        task = clean_agy_title(raw_title)
+        if pid == target_id:
+            continue
+        if task:
+            run_herdr(
+                herdr,
+                [
+                    "pane",
+                    "report-metadata",
+                    pid,
+                    "--source",
+                    SOURCE_ID,
+                    "--ttl-ms",
+                    str(TTL_MS),
+                    "--token",
+                    f"task={task}",
+                ],
+            )
+        else:
+            run_herdr(
+                herdr,
+                [
+                    "pane",
+                    "report-metadata",
+                    pid,
+                    "--source",
+                    SOURCE_ID,
+                    "--clear-token",
+                    "task",
+                ],
+            )
 
     prev_id = None
     try:
@@ -249,6 +298,13 @@ def update_once(herdr):
         "--token",
         f"dsk={dsk_str}",
     ]
+    if target.get("agent") == "agy":
+        raw_title = target.get("terminal_title_stripped") or target.get("terminal_title") or ""
+        task = clean_agy_title(raw_title)
+        if task:
+            args.extend(["--token", f"task={task}"])
+        else:
+            args.extend(["--clear-token", "task"])
     if gpu is not None:
         gpu_str = f"GPU {render_bar(gpu)} {gpu:2d}%"
         args.extend(["--token", f"gpu={gpu_str}"])
