@@ -7,7 +7,9 @@ import sys
 import time
 
 CACHE_PATH = f"/tmp/herdr-agyusage-{os.getuid()}.json"
+LOCK_PATH = f"{CACHE_PATH}.lock"
 CACHE_TTL = 55
+LOCK_TTL = 30
 
 
 def read_cache():
@@ -26,6 +28,33 @@ def write_cache(data):
         os.replace(tmp, CACHE_PATH)
     except Exception:
         pass
+
+
+def lock_fresh():
+    try:
+        return (time.time() - os.path.getmtime(LOCK_PATH)) < LOCK_TTL
+    except OSError:
+        return False
+
+
+def spawn_refresh():
+    if lock_fresh():
+        return
+    try:
+        with open(LOCK_PATH, "w", encoding="utf-8") as f:
+            f.write(str(os.getpid()))
+    except OSError:
+        return
+    py = sys.executable or shutil.which("python3") or "/usr/bin/python3"
+    with open(os.devnull, "rb") as devnull_in, open(os.devnull, "wb") as devnull_out:
+        subprocess.Popen(
+            [py, os.path.abspath(__file__), "--refresh"],
+            stdin=devnull_in,
+            stdout=devnull_out,
+            stderr=devnull_out,
+            start_new_session=True,
+            close_fds=True,
+        )
 
 
 def find_agy():
@@ -79,27 +108,27 @@ def format_output(buckets):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--refresh":
+        try:
+            data = fetch_usage()
+            if data:
+                write_cache(data)
+        finally:
+            try:
+                os.unlink(LOCK_PATH)
+            except OSError:
+                pass
+        return
+
     cached = read_cache()
     now = time.time()
-    if cached and (now - cached.get("ts", 0)) < CACHE_TTL:
+    if not cached or (now - cached.get("ts", 0)) >= CACHE_TTL:
+        # Herdr kills status commands after 2s and `agy usage` takes ~2.3s;
+        # refresh asynchronously so the tab bar stays fast and fresh.
+        spawn_refresh()
+
+    if cached:
         out = format_output(cached.get("data") or {})
-        if out:
-            print(out)
-            return
-
-    data = None
-    try:
-        data = fetch_usage()
-        if data:
-            write_cache(data)
-    except Exception:
-        data = None
-
-    if data is None and cached:
-        data = cached.get("data")
-
-    if data:
-        out = format_output(data)
         if out:
             print(out)
 
