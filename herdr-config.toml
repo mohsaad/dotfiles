@@ -262,9 +262,6 @@ tab_bar_position = "bottom"
 # tab_bar_right_separator = " "
 tab_bar_right_separator = " │ "
 tab_bar_right = [
-  { type = "command", command = "$HOME/.config/herdr/sysstat.sh", interval_seconds = 5 },
-  { type = "command", command = "$HOME/.config/herdr/diskstat.sh", interval_seconds = 60 },
-  { type = "command", command = "$HOME/.config/herdr/gpustat.sh", interval_seconds = 5 },
   { type = "command", command = "$HOME/.config/herdr/claudeusage.py", interval_seconds = 60 },
   { type = "command", command = "$HOME/.config/herdr/codexusage.py", interval_seconds = 60 },
   { type = "command", command = "$HOME/.config/herdr/agyusage.py", interval_seconds = 60 },
@@ -296,10 +293,18 @@ accent = "#ff8700"
 # Custom values reported through pane metadata use a $name token.
 # A token occurrence may be styled with { token = "workspace", fg = "#89b4fa", bold = true, dim = false }.
 # Omitted style fields preserve the contextual default.
-# [ui.sidebar.agents]
+[ui.sidebar.agents]
+rows = [
+  ["state_icon", "machine", "workspace", "tab"],
+  ["agent"],
+  [{ token = "$sys_sep", fg = "#45475a" }],
+  [{ token = "$cpu", fg = "#a6e3a1", rules = [{ contains = "████████", fg = "#f38ba8" }, { contains = "█████", fg = "#f9e2af" }] }],
+  [{ token = "$ram", fg = "#a6e3a1", rules = [{ contains = "█████████", fg = "#f38ba8" }, { contains = "███████", fg = "#f9e2af" }] }],
+  [{ token = "$gpu", fg = "#a6e3a1", rules = [{ contains = "████████", fg = "#f38ba8" }, { contains = "█████", fg = "#f9e2af" }] }],
+  [{ token = "$dsk", fg = "#a6e3a1", rules = [{ contains = "█████████", fg = "#f38ba8" }, { contains = "███████", fg = "#f9e2af" }] }],
+]
 # Blank rows between agent entries. Set to 1 to restore the previous spacing.
 # row_gap = 0
-# rows = [["state_icon", "machine", "workspace", "tab"], ["agent"]]
 # Optional canonical agent IDs replace the default rows for matching agents.
 # [ui.sidebar.agents.rows_by_agent]
 # claude = [["state_icon", "machine", "workspace", "tab"], ["terminal_title_stripped"], ["agent"]]
