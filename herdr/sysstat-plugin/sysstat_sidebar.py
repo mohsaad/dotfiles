@@ -89,6 +89,102 @@ def get_cpu_pct():
             return 0
 
 
+def get_cpu_temp_c():
+    if platform.system() == "Darwin":
+        for cmd in (["osx-cpu-temp"], ["smctemp", "-c"]):
+            exe = shutil.which(cmd[0])
+            if not exe:
+                for prefix in ("/opt/homebrew/bin", "/usr/local/bin"):
+                    cand = os.path.join(prefix, cmd[0])
+                    if os.path.isfile(cand) and os.access(cand, os.X_OK):
+                        exe = cand
+                        break
+            if exe:
+                try:
+                    out = subprocess.check_output(
+                        [exe] + cmd[1:],
+                        stderr=subprocess.DEVNULL,
+                        text=True,
+                        timeout=2,
+                    )
+                    m = re.search(r"(\d+(?:\.\d+)?)", out)
+                    if m:
+                        c = float(m.group(1))
+                        if 0 < c < 150:
+                            return round(c)
+                except Exception:
+                    pass
+        return None
+
+    # Linux: prefer dedicated CPU hwmon drivers, then thermal zones
+    driver_priority = {
+        "k10temp": 0,
+        "zenpower": 0,
+        "coretemp": 0,
+        "cpu_thermal": 1,
+        "soc_thermal": 1,
+        "acpitz": 2,
+    }
+    preferred_labels = ("tctl", "tdie", "package id 0", "cpu")
+    candidates = []
+    hwmon_root = "/sys/class/hwmon"
+    if os.path.isdir(hwmon_root):
+        for entry in sorted(os.listdir(hwmon_root)):
+            d = os.path.join(hwmon_root, entry)
+            try:
+                with open(os.path.join(d, "name"), "r", encoding="utf-8") as f:
+                    name = f.read().strip().lower()
+            except OSError:
+                continue
+            if name not in driver_priority:
+                continue
+            prio = driver_priority[name]
+            for fname in sorted(os.listdir(d)):
+                if not (fname.startswith("temp") and fname.endswith("_input")):
+                    continue
+                inp = os.path.join(d, fname)
+                lbl_path = os.path.join(d, fname[:-6] + "_label")
+                label = ""
+                try:
+                    with open(lbl_path, "r", encoding="utf-8") as f:
+                        label = f.read().strip().lower()
+                except OSError:
+                    pass
+                try:
+                    with open(inp, "r", encoding="utf-8") as f:
+                        raw = int(f.read().strip())
+                except Exception:
+                    continue
+                c = raw / 1000.0 if raw > 200 else float(raw)
+                if 0 < c < 150:
+                    lbl_prio = 0 if label in preferred_labels else 1
+                    candidates.append((prio, lbl_prio, c))
+    if candidates:
+        candidates.sort(key=lambda x: (x[0], x[1]))
+        return round(candidates[0][2])
+
+    tz_root = "/sys/class/thermal"
+    tz_types = ("x86_pkg_temp", "cpu-thermal", "coretemp", "k10temp", "acpitz")
+    if os.path.isdir(tz_root):
+        for entry in sorted(os.listdir(tz_root)):
+            if not entry.startswith("thermal_zone"):
+                continue
+            d = os.path.join(tz_root, entry)
+            try:
+                with open(os.path.join(d, "type"), "r", encoding="utf-8") as f:
+                    ztype = f.read().strip().lower()
+                if ztype not in tz_types:
+                    continue
+                with open(os.path.join(d, "temp"), "r", encoding="utf-8") as f:
+                    raw = int(f.read().strip())
+                c = raw / 1000.0 if raw > 200 else float(raw)
+                if 0 < c < 150:
+                    return round(c)
+            except Exception:
+                continue
+    return None
+
+
 def get_ram_pct():
     if platform.system() == "Darwin":
         try:
@@ -273,6 +369,7 @@ def update_once(herdr):
         pass
 
     cpu = get_cpu_pct()
+    tmp = get_cpu_temp_c()
     ram = get_ram_pct()
     gpu = get_gpu_pct()
     dsk = get_disk_pct()
@@ -305,6 +402,11 @@ def update_once(herdr):
             args.extend(["--token", f"task={task}"])
         else:
             args.extend(["--clear-token", "task"])
+    if tmp is not None:
+        tmp_str = f"TMP {render_bar(tmp)} {tmp:2d}°C"
+        args.extend(["--token", f"tmp={tmp_str}"])
+    else:
+        args.extend(["--clear-token", "tmp"])
     if gpu is not None:
         gpu_str = f"GPU {render_bar(gpu)} {gpu:2d}%"
         args.extend(["--token", f"gpu={gpu_str}"])
@@ -328,6 +430,8 @@ def update_once(herdr):
                     "sys_sep",
                     "--clear-token",
                     "cpu",
+                    "--clear-token",
+                    "tmp",
                     "--clear-token",
                     "ram",
                     "--clear-token",
